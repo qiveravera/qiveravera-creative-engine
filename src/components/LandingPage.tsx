@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, ArrowRight, ExternalLink, Code2 } from 'lucide-react';
 
-// Honest use cases — labeled as simulated scenarios
+// Honest use cases — labeled as simulated scenarios, without invented prices or metrics
 const USE_CASES = [
   {
     id: 'uc1',
@@ -10,10 +10,10 @@ const USE_CASES = [
     brand: 'VAGUE STUDIO',
     projectType: 'Drop Streetwear',
     style: 'Luxe Sombre',
-    scenario: 'Capsule 80 pièces, budget 8K€, deadline 3 semaines',
+    scenario: 'Capsule streetwear limitée — lancement sélectif sur invitation',
     concept: '« L\'OMBRE QUI PORTE » — Une collection autour du vide et du manque. Chaque pièce est volontairement incomplète : coutures apparentes, teintures délavées par sections. Le vide comme statement de luxe.',
-    angle: 'Pré-vente via formulaire manuscrit uniquement. Zéro communication digitale pendant 48h post-annonce.',
-    impact: 'Sold-out hypothétique estimé : <48h | ROI potentiel: ×3.2',
+    angle: 'Pré-vente via formulaire manuscrit uniquement. Silence digital volontaire juste après l\'annonce pour nourrir le bouche-à-oreille.',
+    impact: 'Exemple d\'output simulé : concept fondateur, offre stratégique, direction artistique et plan de lancement (sans chiffre garanti).',
   },
   {
     id: 'uc2',
@@ -21,10 +21,10 @@ const USE_CASES = [
     brand: 'NO_PLAN',
     projectType: 'Sortie Musicale',
     style: 'Futuriste',
-    scenario: 'EP 6 titres, artiste émergent, budget 3K€',
-    concept: '« SIGNAL PERDU » — L\'EP comme transmission d\'un monde parallèle. Artwork généré via fréquences audio, distribution par codes QR gravés sur vinyles fictifs distribués dans 5 villes.',
-    angle: 'Chaque titre sort à une heure différente sur 6 jours. Pas d\'EP complet en écoute avant J+30.',
-    impact: 'Streaming estimé potentiel : 80-150K sur 30 jours | TikTok viral likelihood: High',
+    scenario: 'EP 6 titres — artiste indépendant, sortie progressive',
+    concept: '« SIGNAL PERDU » — L\'EP comme transmission d\'un monde parallèle. Artwork généré via fréquences audio, distribution par codes QR gravés sur vinyles conceptuels disséminés en ville.',
+    angle: 'Chaque titre est révélé individuellement dans un ordre narratif, avant l\'ouverture de l\'écoute complète.',
+    impact: 'Exemple d\'output simulé : territoire créatif, direction visuelle multi-plateformes et plan de teasers (sans prévision chiffrée).',
   },
   {
     id: 'uc3',
@@ -32,10 +32,29 @@ const USE_CASES = [
     brand: 'CHROME INSIGHTS',
     projectType: 'Lancement Marque',
     style: 'Street Brutaliste',
-    scenario: 'Agence créative, repositionnement B2B vers B2B2C',
-    concept: '« CHROME BRUT » — Identité basée sur l\'honnêteté radicale. Chaque brief client publié anonymement (avec accord). Les process internes montrés en temps réel sur un feed live.',
-    angle: 'Anti-portfolio : montrer aussi les projets refusés et expliquer pourquoi. Transparence comme différenciation.',
-    impact: 'Lead gen potentiel : +200% inbound | Taux de conversion estimé : ×2.5',
+    scenario: 'Studio créatif — repositionnement éditorial et communautaire',
+    concept: '« CHROME BRUT » — Identité basée sur l\'honnêteté radicale. Chaque brief client publié anonymement (avec accord). Les coulisses créatives montrées sans filtre.',
+    angle: 'Anti-portfolio : montrer aussi les pistes écartées et expliquer pourquoi. La transparence comme différenciation.',
+    impact: 'Exemple d\'output simulé : positionnement de marque, charte éditoriale et plan de contenu organique (sans chiffre garanti).',
+  },
+];
+
+const AVAILABLE_FEATURES = [
+  {
+    title: 'Pipeline IA en 4 étapes',
+    desc: 'Concept créatif, offre stratégique, direction artistique et plan de contenu générés en streaming.',
+  },
+  {
+    title: 'ADN de Marque (Creative DNA)',
+    desc: 'Mémorisez localement vos couleurs, typographies, ton et références pour guider chaque génération.',
+  },
+  {
+    title: 'Mode Agence & Export PDF',
+    desc: 'Présentation structurée façon dossier client, copie Markdown et export PDF téléchargeable.',
+  },
+  {
+    title: 'Historique local des projets',
+    desc: 'Sauvegarde automatique dans votre navigateur pour rouvrir et relire vos dossiers générés.',
   },
 ];
 
@@ -45,19 +64,6 @@ interface LandingPageProps {
 
 const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
   const [activeCase, setActiveCase] = React.useState<string | null>(null);
-
-  // Dynamic deadline: always end of next month
-  const getDeadline = () => {
-    const now = new Date();
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-    return nextMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).toUpperCase();
-  };
-
-  const getDaysLeft = () => {
-    const now = new Date();
-    const deadline = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-    return Math.ceil((deadline.getTime() - now.getTime()) / 86400000);
-  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -90,7 +96,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
           >
             <span className="tag tag-neon">
               <Zap size={10} />
-              Moteur Créatif IA · Culture Urbaine · 2026
+              Moteur Créatif IA · Culture Urbaine · Démo Publique
             </span>
           </motion.div>
 
@@ -121,12 +127,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
             style={{
               fontSize: 'clamp(16px, 2.5vw, 22px)',
               color: 'var(--text-secondary)',
-              maxWidth: '600px',
+              maxWidth: '640px',
               margin: '0 auto 16px',
               lineHeight: 1.5,
             }}
           >
-            Génère un dossier créatif complet pour artistes et marques urbaines — concept, stratégie, direction artistique, plan de contenu — en 60 secondes.
+            Génère un dossier créatif structuré pour artistes et marques urbaines — concept, offre stratégique, direction artistique et plan de contenu — en temps réel.
           </motion.p>
 
           {/* Value prop */}
@@ -141,7 +147,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
               marginBottom: '48px',
             }}
           >
-            Ce que produit une agence créative en 2-3 semaines. Vous, en moins d'une minute.
+            Une base créative complète générée par IA, prête à être relue, ajustée et exportée en PDF.
           </motion.p>
 
           {/* CTAs */}
@@ -188,7 +194,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
           >
             {[
               { value: '4 étapes', label: 'Pipeline créatif complet' },
-              { value: '<60s', label: 'Temps de génération' },
+              { value: 'Temps réel', label: 'Génération en streaming' },
               { value: 'Export PDF', label: 'Dossier client prêt' },
               { value: 'Gemini 2.0', label: 'Powered by Google AI' },
             ].map(({ value, label }) => (
@@ -219,10 +225,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
             {[
-              { num: '01', title: 'Concept Créatif', desc: 'Le grand concept fondateur. L\'angle disruptif. Les références culturelles.', color: '#7C3AED' },
-              { num: '02', title: 'Offre Stratégique', desc: 'Positionnement, livrables, structure tarifaire, partenariats.', color: 'var(--gold)' },
-              { num: '03', title: 'Direction Artistique', desc: 'Palette, typographie, imagerie, motion, déclinaisons plateforme.', color: '#EC4899' },
-              { num: '04', title: 'Plan de Contenu', desc: 'Timeline, stratégie hype, influenceurs, KPIs, activation bonus.', color: 'var(--neon)' },
+              { num: '01', title: 'Concept Créatif', desc: 'Le grand concept fondateur, l\'angle disruptif et les références culturelles.', color: '#7C3AED' },
+              { num: '02', title: 'Offre Stratégique', desc: 'Proposition de valeur, positionnement, livrables, partenariats et risques.', color: 'var(--gold)' },
+              { num: '03', title: 'Direction Artistique', desc: 'Palette, typographie, imagerie, motion et déclinaisons plateforme.', color: '#EC4899' },
+              { num: '04', title: 'Plan de Contenu', desc: 'Phases de lancement, contenus, stratégie hype, influenceurs et indicateurs.', color: 'var(--neon)' },
             ].map((step, i) => (
               <motion.div
                 key={step.num}
@@ -254,61 +260,40 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* What is available in the demo */}
       <section style={{ padding: '80px 24px' }}>
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <h2 style={{ fontSize: 'clamp(28px, 5vw, 42px)', marginBottom: '12px' }}>
-              Plans Tarifaires
+              Fonctionnalités de la Démo
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>
-              Choisissez la puissance adaptée à votre structure
+              Testez directement le moteur créatif avec les outils disponibles aujourd'hui
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
-            <PricingCard
-              name="Starter"
-              price="490"
-              desc="Pour artistes et créateurs indépendants"
-              features={[
-                '1 campagne / mois',
-                'Pipeline IA 4 étapes',
-                'Export Markdown',
-                'Support email',
-              ]}
-              cta="Démarrer"
-              onClick={onEnterStudio}
-            />
-            <PricingCard
-              name="Pro"
-              price="990"
-              desc="Pour labels et petites marques"
-              features={[
-                '3 campagnes / mois',
-                'Creative DNA (mémoire marque)',
-                'Mode Agence + Export PDF',
-                'Historique des projets',
-                'Predictive ROI Score',
-              ]}
-              cta="Choisir Pro"
-              featured
-              onClick={onEnterStudio}
-            />
-            <PricingCard
-              name="Agency"
-              price="2 490"
-              desc="Pour agences et équipes créatives"
-              features={[
-                'Campagnes illimitées',
-                'Génération omnicanal',
-                'Marque blanche',
-                'API accès',
-                'Support prioritaire',
-              ]}
-              cta="Nous contacter"
-              onClick={() => window.open('mailto:shop@qiveravera.com?subject=Offre Agency QIVERA VERA', '_blank')}
-            />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+            {AVAILABLE_FEATURES.map((feature, i) => (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                className="card"
+                style={{ padding: '22px' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <span style={{ color: 'var(--neon)', fontWeight: 700 }}>✓</span>
+                  <h3 style={{ fontSize: '15px', color: 'var(--text-primary)' }}>
+                    {feature.title}
+                  </h3>
+                </div>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                  {feature.desc}
+                </p>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
@@ -334,7 +319,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
           }}>
             <span style={{ color: 'var(--gold)', fontSize: '14px', flexShrink: 0 }}>ℹ</span>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-              Ces exemples sont des <strong style={{ color: 'var(--text-secondary)' }}>scénarios simulés</strong> générés par QIVERA VERA Creative Engine à titre illustratif. Les marques et métriques sont fictives. Ils démontrent la structure et la qualité des outputs produits par le moteur.
+              Ces exemples sont des <strong style={{ color: 'var(--text-secondary)' }}>scénarios simulés</strong> créés à titre illustratif pour QIVERA VERA Creative Engine. Les marques présentées sont fictives et aucun résultat chiffré n'est garanti. Ils montrent la structure éditoriale des sorties du moteur.
             </p>
           </div>
 
@@ -382,7 +367,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
                     >
                       <div style={{ paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
                         <p style={{ color: 'var(--neon)', fontWeight: 700, marginBottom: '6px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '10px' }}>
-                          Concept généré
+                          Concept simulé
                         </p>
                         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '12px' }}>
                           {uc.concept}
@@ -401,6 +386,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
                           fontSize: '11px',
                           color: 'var(--neon)',
                           fontFamily: 'var(--font-mono)',
+                          lineHeight: 1.5,
                         }}>
                           {uc.impact}
                         </div>
@@ -411,7 +397,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
 
                 {activeCase !== uc.id && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
-                    <span>Voir le concept</span>
+                    <span>Voir le scénario simulé</span>
                     <ArrowRight size={11} />
                   </div>
                 )}
@@ -421,7 +407,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
         </div>
       </section>
 
-      {/* Pilot Offer */}
+      {/* Demo & Contact CTA */}
       <section style={{ padding: '80px 24px' }}>
         <div style={{ maxWidth: '640px', margin: '0 auto' }}>
           <motion.div
@@ -441,62 +427,39 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
             {/* Top neon line */}
             <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'var(--neon)' }} />
 
-            {/* Countdown badge */}
-            <motion.div
-              animate={{ opacity: [0.7, 1, 0.7] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 14px',
-                background: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                borderRadius: '99px',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
-                color: '#EF4444',
-                textTransform: 'uppercase',
-                letterSpacing: '0.1em',
-                marginBottom: '24px',
-              }}
-            >
-              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#EF4444' }} />
-              3 PLACES PILOTE · {getDaysLeft()} JOURS RESTANTS · FIN {getDeadline()}
-            </motion.div>
+            <span className="tag tag-neon" style={{ marginBottom: '20px', display: 'inline-flex' }}>
+              Démo interactive · Sur demande
+            </span>
 
             <h2 style={{ fontSize: 'clamp(24px, 4vw, 36px)', marginBottom: '12px', lineHeight: 1.1 }}>
-              Offre Pilote<br />
-              <span style={{ color: 'var(--neon)' }}>Fondateurs 2026</span>
+              Testez le Studio<br />
+              <span style={{ color: 'var(--neon)' }}>QIVERA VERA</span>
             </h2>
 
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '440px', margin: '0 auto 28px', lineHeight: 1.6 }}>
-              Rejoignez les premières marques et artistes à bénéficier de QIVERA VERA Creative Engine à tarif préférentiel de lancement.
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '460px', margin: '0 auto 28px', lineHeight: 1.6 }}>
+              Essayez le générateur créatif sur votre propre brief ou contactez-nous pour discuter d'un accompagnement adapté à votre projet.
             </p>
 
-            <ul style={{ listStyle: 'none', padding: 0, marginBottom: '32px', display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left' }}>
-              {[
-                '–30% sur votre premier projet complet',
-                '3 tours de révision (au lieu de 2)',
-                'Support prioritaire direct avec le fondateur',
-                'Accès en avant-première aux nouvelles fonctionnalités',
-                'Votre logo dans la section "Partenaires fondateurs"',
-              ].map(item => (
-                <li key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  <span style={{ color: 'var(--neon)', fontWeight: 700, flexShrink: 0 }}>✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <button
+                type="button"
+                onClick={onEnterStudio}
+                className="btn btn-primary btn-lg"
+                style={{ display: 'inline-flex', width: '100%', justifyContent: 'center', gap: '10px' }}
+              >
+                <Zap size={16} />
+                Ouvrir le Studio Créatif
+              </button>
 
-            <a
-              href="mailto:shop@qiveravera.com?subject=Candidature Offre Pilote QIVERA VERA 2026"
-              className="btn btn-primary btn-lg"
-              style={{ display: 'inline-flex', width: '100%', justifyContent: 'center', gap: '10px' }}
-            >
-              <ExternalLink size={16} />
-              Postuler à l'Offre Pilote — shop@qiveravera.com
-            </a>
+              <a
+                href="mailto:shop@qiveravera.com?subject=Contact%20QIVERA%20VERA%20Creative%20Engine"
+                className="btn btn-ghost btn-lg"
+                style={{ display: 'inline-flex', width: '100%', justifyContent: 'center', gap: '10px' }}
+              >
+                <ExternalLink size={16} />
+                Nous contacter — shop@qiveravera.com
+              </a>
+            </div>
           </motion.div>
         </div>
       </section>
@@ -526,67 +489,5 @@ const LandingPage: React.FC<LandingPageProps> = ({ onEnterStudio }) => {
     </div>
   );
 };
-
-// Pricing card sub-component
-const PricingCard: React.FC<{
-  name: string;
-  price: string;
-  desc: string;
-  features: string[];
-  cta: string;
-  featured?: boolean;
-  onClick: () => void;
-}> = ({ name, price, desc, features, cta, featured, onClick }) => (
-  <motion.div
-    whileHover={{ y: -4 }}
-    className="card"
-    style={{
-      padding: '24px',
-      position: 'relative',
-      border: featured ? '1px solid rgba(0,255,136,0.3)' : undefined,
-      boxShadow: featured ? '0 0 40px rgba(0,255,136,0.08)' : undefined,
-    }}
-  >
-    {featured && (
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: 'var(--neon)', borderRadius: 'var(--radius-xl) var(--radius-xl) 0 0' }} />
-    )}
-    {featured && (
-      <div style={{
-        position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)',
-        background: 'var(--neon)', color: '#000',
-        padding: '2px 12px', borderRadius: '99px',
-        fontFamily: 'var(--font-mono)', fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em',
-        whiteSpace: 'nowrap',
-      }}>
-        Le plus populaire
-      </div>
-    )}
-    <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 800, marginBottom: '4px' }}>
-      {name}
-    </div>
-    <div style={{ marginBottom: '8px' }}>
-      <span style={{ fontFamily: 'var(--font-display)', fontSize: '32px', fontWeight: 800, color: featured ? 'var(--neon)' : 'var(--text-primary)' }}>
-        {price}€
-      </span>
-      <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>/mois</span>
-    </div>
-    <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px', lineHeight: 1.5 }}>{desc}</p>
-    <ul style={{ listStyle: 'none', padding: 0, marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {features.map(f => (
-        <li key={f} style={{ display: 'flex', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)', alignItems: 'flex-start' }}>
-          <span style={{ color: 'var(--neon)', fontWeight: 700, flexShrink: 0 }}>✓</span>
-          {f}
-        </li>
-      ))}
-    </ul>
-    <button
-      onClick={onClick}
-      className={`btn ${featured ? 'btn-primary' : 'btn-ghost'}`}
-      style={{ width: '100%', justifyContent: 'center' }}
-    >
-      {cta}
-    </button>
-  </motion.div>
-);
 
 export default LandingPage;

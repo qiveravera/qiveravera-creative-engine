@@ -44,7 +44,7 @@ const BriefForm: React.FC<BriefFormProps> = ({ onSubmit, isLoading, dna }) => {
     visualStyle: 'Luxe Sombre',
     objective: '',
     targetAudience: '',
-    budget: '5 000€ — 15 000€',
+    budget: 'Non défini',
     deadline: '',
     inspirations: '',
   });
