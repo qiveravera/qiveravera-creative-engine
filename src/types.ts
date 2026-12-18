@@ -33,7 +33,8 @@ export interface StepResult {
   step: PipelineStep;
   title: string;
   content: string;
-  score?: number; // Creative score 0-100
+  score?: number; // Estimation IA (0-100) uniquement si issue de la grille explicite du modèle
+  scoreSource?: 'model-rubric';
   isLoading: boolean;
   isComplete: boolean;
   error?: string;
@@ -60,6 +61,7 @@ export interface SavedProject {
   projectType: ProjectType;
   visualStyle: VisualStyle;
   createdAt: string;
+  brief?: BriefFormData;
   results: Partial<PipelineResults>;
   agencyMode: boolean;
 }

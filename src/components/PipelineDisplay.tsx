@@ -158,7 +158,7 @@ const PipelineDisplay: React.FC<PipelineDisplayProps> = ({ results, agencyMode, 
                   }}>
                     {agencyMode ? `${stepNum}. ${meta.label.toUpperCase()}` : meta.label}
                   </span>
-                  {isDone && result?.score && (
+                  {isDone && typeof result?.score === 'number' && result?.scoreSource === 'model-rubric' && (
                     <ScoreBadge score={result.score} />
                   )}
                 </div>
@@ -200,7 +200,30 @@ const PipelineDisplay: React.FC<PipelineDisplayProps> = ({ results, agencyMode, 
 
             {/* Content */}
             <AnimatePresence>
-              {isDone && expanded[step] && (
+              {hasError && !isLoading && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div className="divider" />
+                  <div style={{ padding: '16px 18px' }}>
+                    <div style={{
+                      padding: '12px',
+                      background: 'rgba(239, 68, 68, 0.05)',
+                      border: '1px solid rgba(239, 68, 68, 0.2)',
+                      borderRadius: '8px',
+                      color: '#EF4444',
+                      fontSize: '13px',
+                    }}>
+                      {result!.error}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {isDone && !hasError && expanded[step] && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
@@ -210,24 +233,11 @@ const PipelineDisplay: React.FC<PipelineDisplayProps> = ({ results, agencyMode, 
                   {/* Separator */}
                   <div className="divider" />
                   
-                  {/* Live streaming content */}
+                  {/* Completed content */}
                   <div style={{ padding: '16px 18px' }}>
-                    {hasError ? (
-                      <div style={{
-                        padding: '12px',
-                        background: 'rgba(239, 68, 68, 0.05)',
-                        border: '1px solid rgba(239, 68, 68, 0.2)',
-                        borderRadius: '8px',
-                        color: '#EF4444',
-                        fontSize: '13px',
-                      }}>
-                        {result!.error}
-                      </div>
-                    ) : (
-                      <div className="prose">
-                        <ReactMarkdown>{result!.content}</ReactMarkdown>
-                      </div>
-                    )}
+                    <div className="prose">
+                      <ReactMarkdown>{result!.content}</ReactMarkdown>
+                    </div>
                   </div>
                 </motion.div>
               )}
@@ -262,17 +272,20 @@ const PipelineDisplay: React.FC<PipelineDisplayProps> = ({ results, agencyMode, 
 const ScoreBadge: React.FC<{ score: number }> = ({ score }) => {
   const color = score >= 80 ? 'var(--neon)' : score >= 60 ? 'var(--gold)' : '#EF4444';
   return (
-    <div style={{
-      padding: '2px 8px',
-      borderRadius: '99px',
-      background: `${color}15`,
-      border: `1px solid ${color}30`,
-      fontFamily: 'var(--font-mono)',
-      fontSize: '10px',
-      color,
-      fontWeight: 700,
-    }}>
-      {score}
+    <div
+      title="Estimation qualitative issue de la grille explicite du modèle (non contractuelle)"
+      style={{
+        padding: '2px 8px',
+        borderRadius: '99px',
+        background: `${color}15`,
+        border: `1px solid ${color}30`,
+        fontFamily: 'var(--font-mono)',
+        fontSize: '10px',
+        color,
+        fontWeight: 700,
+      }}
+    >
+      Estimation IA : {score}/100
     </div>
   );
 };

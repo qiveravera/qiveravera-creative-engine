@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Brain, FolderOpen, Download, Copy, Check, ToggleLeft, ToggleRight,
-  ArrowLeft, Settings, Trash2, ExternalLink, Zap
+  ArrowLeft, Trash2, Zap
 } from 'lucide-react';
 import Logo from './components/Logo';
 import LandingPage from './components/LandingPage';
@@ -26,6 +26,37 @@ const initResults = (): PipelineResults => ({
   content: { step: 'content', title: 'Plan de Contenu', content: '', isLoading: false, isComplete: false },
 });
 
+const restoreProjectResults = (project: SavedProject): PipelineResults => {
+  const base = initResults();
+
+  for (const step of STEP_ORDER) {
+    const savedStep = project.results?.[step];
+    if (!savedStep) continue;
+
+    const content = typeof savedStep.content === 'string' ? savedStep.content : '';
+    const hasContent = content.trim().length > 0;
+    const rubricScore = hasContent ? extractCreativeScore(step, content) : undefined;
+
+    base[step] = {
+      ...base[step],
+      content,
+      isLoading: false,
+      isComplete: hasContent && Boolean(savedStep.isComplete ?? true),
+      score: rubricScore?.score,
+      scoreSource: rubricScore?.scoreSource,
+      error: !hasContent && savedStep.error ? savedStep.error : undefined,
+    };
+  }
+
+  return base;
+};
+
+const countSavedSteps = (project: SavedProject): number =>
+  STEP_ORDER.filter(step => {
+    const stepData = project.results?.[step];
+    return Boolean(stepData?.content && stepData.content.trim().length > 0);
+  }).length;
+
 function App() {
   const [view, setView] = useState<AppView>('landing');
   const [brief, setBrief] = useState<BriefFormData | null>(null);
@@ -37,8 +68,9 @@ function App() {
   const [agencyMode, setAgencyMode] = useState(false);
   const [dna, setDna] = useState<CreativeDNA | null>(() => getDNA());
   const [projects, setProjects] = useState<SavedProject[]>(() => getProjects());
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [apiKeyError, setApiKeyError] = useState(false);
+  const [serviceError, setServiceError] = useState<string | null>(null);
 
   const updateStep = useCallback((step: PipelineStep, updates: Partial<StepResult>) => {
     setResults(prev => ({
@@ -48,16 +80,19 @@ function App() {
   }, []);
 
   const runPipeline = async (briefData: BriefFormData) => {
+    const accumulatedResults = initResults();
+
     setBrief(briefData);
     setResults(initResults());
+    setActiveProjectId(null);
     setIsRunning(true);
-    setApiKeyError(false);
+    setServiceError(null);
 
     let previousContext = '';
 
     for (const step of STEP_ORDER) {
       setCurrentStep(step);
-      updateStep(step, { isLoading: true, content: '', error: undefined });
+      updateStep(step, { isLoading: true, content: '', error: undefined, score: undefined, scoreSource: undefined });
 
       try {
         let streamedContent = '';
@@ -73,52 +108,95 @@ function App() {
           }
         );
 
-        const score = extractCreativeScore(streamedContent);
-        updateStep(step, {
+        const rubricScore = extractCreativeScore(step, streamedContent);
+        const completedStep: StepResult = {
+          ...accumulatedResults[step],
           isLoading: false,
           isComplete: true,
           content: streamedContent,
-          score,
-        });
+          score: rubricScore?.score,
+          scoreSource: rubricScore?.scoreSource,
+          error: undefined,
+        };
+
+        accumulatedResults[step] = completedStep;
+        updateStep(step, completedStep);
 
         previousContext += `\n\n### ${step.toUpperCase()}:\n${streamedContent.slice(0, 800)}...`;
-
-      } catch (error: any) {
-        const errorMsg = error.message || 'Erreur inconnue';
-        updateStep(step, {
+      } catch (error: unknown) {
+        const errorMsg = error instanceof Error ? error.message : 'Erreur inconnue';
+        const failedStep: StepResult = {
+          ...accumulatedResults[step],
           isLoading: false,
           isComplete: false,
           error: errorMsg,
-        });
+        };
 
-        if (errorMsg.includes('API key') || errorMsg.includes('manquante')) {
-          setApiKeyError(true);
+        accumulatedResults[step] = failedStep;
+        updateStep(step, failedStep);
+
+        if (
+          /limite d'utilisation|quota|indisponible|configuration serveur/i.test(errorMsg)
+        ) {
+          setServiceError(errorMsg);
           break;
         }
-        // Continue to next step even if one fails
       }
     }
 
     setCurrentStep(null);
     setIsRunning(false);
 
-    // Auto-save to history
-    try {
-      const finalResults = results;
-      const project: SavedProject = {
-        id: Date.now().toString(),
-        brandName: briefData.brandName,
-        projectType: briefData.projectType,
-        visualStyle: briefData.visualStyle,
-        createdAt: new Date().toISOString(),
-        results: finalResults,
-        agencyMode,
-      };
-      saveProject(project);
-      setProjects(getProjects());
-    } catch {
-      // Silent fail on save
+    // Auto-save to history only when at least one step actually generated content
+    const hasGeneratedContent = STEP_ORDER.some(
+      s => accumulatedResults[s].isComplete && accumulatedResults[s].content.trim().length > 0
+    );
+
+    if (hasGeneratedContent) {
+      try {
+        const project: SavedProject = {
+          id: Date.now().toString(),
+          brandName: briefData.brandName,
+          projectType: briefData.projectType,
+          visualStyle: briefData.visualStyle,
+          createdAt: new Date().toISOString(),
+          brief: briefData,
+          results: accumulatedResults,
+          agencyMode,
+        };
+        saveProject(project);
+        setProjects(getProjects());
+        setActiveProjectId(project.id);
+      } catch {
+        // Silent fail on save
+      }
     }
+  };
+
+  const handleOpenProject = (project: SavedProject) => {
+    if (isRunning) return;
+
+    const restoredResults = restoreProjectResults(project);
+    const restoredBrief: BriefFormData = project.brief ?? {
+      brandName: project.brandName,
+      artistName: '',
+      projectType: project.projectType,
+      visualStyle: project.visualStyle,
+      objective: '',
+      targetAudience: '',
+      budget: 'Non défini',
+      deadline: '',
+      inspirations: '',
+    };
+
+    setBrief(restoredBrief);
+    setResults(restoredResults);
+    setAgencyMode(project.agencyMode);
+    setCurrentStep(null);
+    setServiceError(null);
+    setActiveProjectId(project.id);
+    setShowProjects(false);
+    setView('studio');
   };
 
   const copyAllResults = async () => {
@@ -137,6 +215,7 @@ function App() {
   };
 
   const hasAnyResult = STEP_ORDER.some(s => results[s].isComplete);
+  const hasAnyOutput = STEP_ORDER.some(s => results[s].isComplete || Boolean(results[s].error));
   const allComplete = STEP_ORDER.every(s => results[s].isComplete);
 
   return (
@@ -263,8 +342,8 @@ function App() {
                 flex: 1,
                 overflowY: 'auto',
               }}>
-                {/* API Key Error */}
-                {apiKeyError && (
+                {/* Service / Rate-limit Error */}
+                {serviceError && (
                   <motion.div
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -277,31 +356,11 @@ function App() {
                     }}
                   >
                     <p style={{ fontSize: '12px', color: '#EF4444', fontWeight: 700, marginBottom: '4px' }}>
-                      ⚠ Clé API Gemini manquante
+                      ⚠ Génération interrompue
                     </p>
                     <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                      Créez un fichier <code style={{ background: 'rgba(239,68,68,0.1)', padding: '1px 5px', borderRadius: '3px' }}>.env.local</code> à la racine du projet avec :
+                      {serviceError}
                     </p>
-                    <pre style={{
-                      marginTop: '8px',
-                      padding: '8px',
-                      background: 'var(--bg-surface)',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      color: 'var(--neon)',
-                      fontFamily: 'var(--font-mono)',
-                    }}>
-                      VITE_GEMINI_API_KEY=votre_clé_ici
-                    </pre>
-                    <a
-                      href="https://aistudio.google.com/app/apikey"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#60A5FA', marginTop: '6px', textDecoration: 'none' }}
-                    >
-                      <ExternalLink size={11} />
-                      Obtenir une clé API Gemini gratuitement
-                    </a>
                   </motion.div>
                 )}
 
@@ -344,7 +403,7 @@ function App() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span className="tag tag-neon" style={{ fontSize: '10px' }}>
-                      {allComplete ? '✓ Complet' : `En cours...`}
+                      {allComplete ? '✓ Complet' : isRunning ? 'En cours...' : 'Partiel'}
                     </span>
                     <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                       {brief?.brandName} · {brief?.projectType}
@@ -361,7 +420,7 @@ function App() {
                       {copied ? <Check size={12} color="var(--neon)" /> : <Copy size={12} />}
                       {copied ? 'Copié !' : 'Copier tout'}
                     </button>
-                    {allComplete && (
+                    {hasAnyResult && !isRunning && (
                       <button
                         className="btn btn-accent"
                         onClick={handleExportPDF}
@@ -376,7 +435,7 @@ function App() {
               )}
 
               {/* Empty state */}
-              {!hasAnyResult && !isRunning && (
+              {!hasAnyOutput && !isRunning && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -417,7 +476,7 @@ function App() {
               )}
 
               {/* Pipeline Display */}
-              {(hasAnyResult || isRunning) && (
+              {(hasAnyOutput || isRunning) && (
                 <PipelineDisplay
                   results={results}
                   agencyMode={agencyMode}
@@ -491,46 +550,71 @@ function App() {
                     Aucun projet sauvegardé
                   </div>
                 ) : (
-                  projects.map(project => (
-                    <motion.div
-                      key={project.id}
-                      layout
-                      style={{
-                        padding: '14px',
-                        background: 'var(--bg-surface)',
-                        border: '1px solid var(--border)',
-                        borderRadius: 'var(--radius-md)',
-                        display: 'flex',
-                        gap: '10px',
-                        alignItems: 'flex-start',
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {project.brandName}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                          {project.projectType}
-                        </div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                          {new Date(project.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </div>
-                        <span className="tag tag-accent" style={{ fontSize: '9px', marginTop: '6px' }}>
-                          {project.visualStyle}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => {
-                          deleteProject(project.id);
-                          setProjects(getProjects());
+                  projects.map(project => {
+                    const savedCount = countSavedSteps(project);
+                    const isSelected = activeProjectId === project.id;
+                    return (
+                      <motion.div
+                        key={project.id}
+                        layout
+                        onClick={() => handleOpenProject(project)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleOpenProject(project);
+                          }
                         }}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px', borderRadius: '4px', flexShrink: 0 }}
-                        title="Supprimer"
+                        style={{
+                          padding: '14px',
+                          background: isSelected ? 'rgba(0,255,136,0.06)' : 'var(--bg-surface)',
+                          border: `1px solid ${isSelected ? 'rgba(0,255,136,0.35)' : 'var(--border)'}`,
+                          borderRadius: 'var(--radius-md)',
+                          display: 'flex',
+                          gap: '10px',
+                          alignItems: 'flex-start',
+                          cursor: isRunning ? 'not-allowed' : 'pointer',
+                          opacity: isRunning ? 0.6 : 1,
+                        }}
                       >
-                        <Trash2 size={13} />
-                      </button>
-                    </motion.div>
-                  ))
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {project.brandName}
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                            {project.projectType}
+                          </div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                            {new Date(project.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })} · {savedCount}/4 étapes
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
+                            <span className="tag tag-accent" style={{ fontSize: '9px' }}>
+                              {project.visualStyle}
+                            </span>
+                            <span style={{ fontSize: '10px', color: 'var(--neon)', fontFamily: 'var(--font-mono)' }}>
+                              {isSelected ? 'Ouvert' : 'Ouvrir →'}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteProject(project.id);
+                            setProjects(getProjects());
+                            if (activeProjectId === project.id) {
+                              setActiveProjectId(null);
+                            }
+                          }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px', borderRadius: '4px', flexShrink: 0 }}
+                          title="Supprimer"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </motion.div>
+                    );
+                  })
                 )}
               </div>
             </motion.div>

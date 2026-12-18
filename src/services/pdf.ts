@@ -174,13 +174,13 @@ export const exportBriefPDF = (
       }
     }
 
-    // Creative score if present
-    if (stepResult.score) {
+    // Estimation IA issue de la grille explicite uniquement
+    if (typeof stepResult.score === 'number' && stepResult.scoreSource === 'model-rubric') {
       currentY += 8;
       doc.setFillColor(...CARD);
-      doc.roundedRect(15, currentY, 80, 18, 2, 2, 'F');
+      doc.roundedRect(15, currentY, 110, 18, 2, 2, 'F');
       currentY += 6;
-      writeText(`CREATIVE SCORE : ${stepResult.score}/100`, 20, 8, NEON, undefined, 'bold');
+      writeText(`ESTIMATION IA (GRILLE) : ${stepResult.score}/100`, 20, 8, NEON, undefined, 'bold');
       currentY += 6;
     }
 
